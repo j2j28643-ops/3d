@@ -1,0 +1,8 @@
+{
+  "upstream": "https://github.com/DraftCraft-DEV/acis-import-plugin.git",
+  "commit": "25604c586be5793064af6ccaf8ae73d958ef25ff",
+  "original_normalized_sha256": "20ba97fc615ac82a067c0c79f7f38ea331a537232cb7ee6507f38dba344a9a54",
+  "patched_normalized_sha256": "891dcaceb8eb6625612bd02ed456a15807804861de96d18d8d120d345e6d3dde",
+  "cargo_lock_sha256": "69f6c5f98bd799642467d9aa46eca390027a980d861b24f300751e0d7c8dd1f4",
+  "scope": "public source patch and synthetic geometry only; no production CAD or project files"
+}

@@ -1,0 +1,34 @@
+--- a/shared/acis/read.rs
++++ b/shared/acis/read.rs
+@@ -297,11 +297,26 @@
+                 position: self.placement(g, "center", "axis", "ref_direction").ok_or_else(bad)?,
+                 radius: self.len(num(g, "radius").ok_or_else(bad)?),
+             }),
+-            "torus" => Ok(Surface::Torus {
+-                position: self.placement(g, "center", "axis", "ref_direction").ok_or_else(bad)?,
+-                major_radius: self.len(num(g, "major_radius").ok_or_else(bad)?),
+-                minor_radius: self.len(num(g, "minor_radius").ok_or_else(bad)?),
+-            }),
++            "torus" => {
++                let major_radius = self.len(num(g, "major_radius").ok_or_else(bad)?);
++                let signed_minor = self.len(num(g, "minor_radius").ok_or_else(bad)?);
++                // cadmpeg-asm 0.6.12 has already normalized the face sense for
++                // negative minor radii. For a ring torus, the unsigned STEP
++                // parameterization is the same surface with v shifted by pi.
++                // Analytic trims are reconstructed from 3D edges, not copied
++                // from the original analytic pcurve parameters.
++                // Do not extend this rule to horn/spindle tori.
++                let minor_radius = if signed_minor < 0.0
++                    && major_radius.is_finite() && signed_minor.is_finite()
++                    && major_radius > signed_minor.abs() {
++                    signed_minor.abs()
++                } else { signed_minor };
++                Ok(Surface::Torus {
++                    position: self.placement(g, "center", "axis", "ref_direction").ok_or_else(bad)?,
++                    major_radius,
++                    minor_radius,
++                })
++            },
+             "nurbs" => self.nurbs_surface(g).ok_or_else(bad),
+             _ => Err(bad()),
+         }

@@ -1,0 +1,9 @@
+{
+  "entry": "open",
+  "file": "synthetic_negative.sat",
+  "expect": {
+    "reply": {
+      "bodies": 1
+    }
+  }
+}
