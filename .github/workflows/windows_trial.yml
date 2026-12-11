@@ -1,0 +1,26 @@
+name: Isolated Windows ACIS trial
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows_trial.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test synthetic fixtures
+        shell: powershell
+        run: .\build_windows.ps1 -WorkRoot C:\CADTorusTrial
+      - name: Retain isolated review results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acis-trial-review
+          path: C:\CADTorusTrial\review_only
+          if-no-files-found: warn
+          retention-days: 3
+
