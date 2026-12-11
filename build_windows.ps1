@@ -34,7 +34,7 @@ try {
  if ((& git -C $repo rev-parse HEAD).Trim() -ne $manifest.commit) { throw 'commit mismatch' }
  $read = Join-Path $repo 'shared\acis\read.rs'
  if ((Normalized-Hash $read) -ne $manifest.original_normalized_sha256) { throw 'original source mismatch' }
- if ((Get-FileHash (Join-Path $repo 'Cargo.lock')).Hash -ne $manifest.cargo_lock_sha256) { throw 'Cargo.lock mismatch' }
+ if ((Normalized-Hash (Join-Path $repo 'Cargo.lock')) -ne $manifest.cargo_lock_sha256) { throw 'Cargo.lock mismatch' }
  & git -C $repo apply --check (Join-Path $kit 'ring_torus.patch')
  Check-Exit 'patch check'
  & git -C $repo apply (Join-Path $kit 'ring_torus.patch')
