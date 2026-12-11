@@ -2,7 +2,7 @@ name: Isolated Windows ACIS trial
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'trial/spindle77']
     paths: ['.github/workflows/windows_trial.yml', 'build_windows.ps1', 'build_manifest.json', 'ring_torus.patch']
 permissions:
   contents: read

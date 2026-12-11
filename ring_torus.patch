@@ -1,6 +1,6 @@
 --- a/shared/acis/read.rs
 +++ b/shared/acis/read.rs
-@@ -297,11 +297,26 @@
+@@ -297,11 +297,28 @@
                  position: self.placement(g, "center", "axis", "ref_direction").ok_or_else(bad)?,
                  radius: self.len(num(g, "radius").ok_or_else(bad)?),
              }),
@@ -17,10 +17,12 @@
 +                // parameterization is the same surface with v shifted by pi.
 +                // Analytic trims are reconstructed from 3D edges, not copied
 +                // from the original analytic pcurve parameters.
-+                // Do not extend this rule to horn/spindle tori.
++                // A signed spindle uses the same shifted chart. The STEP kernel
++                // represents its trimmed branch by an exact revolved circle.
++                // Unbounded special tori are rejected below; do not invent seams.
 +                let minor_radius = if signed_minor < 0.0
 +                    && major_radius.is_finite() && signed_minor.is_finite()
-+                    && major_radius > signed_minor.abs() {
++                    && major_radius > 0.0 && major_radius != signed_minor.abs() {
 +                    signed_minor.abs()
 +                } else { signed_minor };
 +                Ok(Surface::Torus {
@@ -32,3 +34,36 @@
              "nurbs" => self.nurbs_surface(g).ok_or_else(bad),
              _ => Err(bad()),
          }
+@@ -1078,6 +1095,10 @@
+                     }
+                     // A sphere or a torus face with no loops is the whole surface: STEP bounds it
+                     // with its seams.
++                    if bounds.is_empty() && matches!(&surface_geometry,
++                        Surface::Torus { major_radius, minor_radius, .. } if *major_radius <= minor_radius.abs()) {
++                        return Err(err("a horn or spindle torus without explicit bounds"));
++                    }
+                     if bounds.is_empty()
+                         && let Some((lp, extent)) = seam_loop(&mut w, &surface_geometry)
+                     {
+@@ -1263,15 +1284,19 @@
+             }
+             traced_curves.push(row);
+         }
++        let wanted = loops.iter().flatten().filter(|u| u.given.is_none()
++            && matches!(u.curve, RecCurve::Spline { .. } | RecCurve::RationalSpline { .. })).count();
++        let traced_count = traced_curves.iter().flatten().filter(|c| c.is_some()).count();
+         if !any {
+-            return Err(refused.to_string());
++            return Err(format!("{refused}; pcurve diagnostic: trace candidates {wanted}, traced {traced_count}"));
+         }
+         let loops: Vec<Vec<EdgeUse<'_>>> = loops
+             .iter()
+             .zip(&traced_curves)
+             .map(|(l, t)| l.iter().zip(t).map(|(u, tc)| EdgeUse { given: u.given.or(tc.as_ref()), ..*u }).collect())
+             .collect();
+-        solidcore_ops::pcurve::pcurves_within(surface, &loops, face.tolerance, Some(face.domain)).map_err(|e| e.to_string())
++        solidcore_ops::pcurve::pcurves_within(surface, &loops, face.tolerance, Some(face.domain))
++            .map_err(|e| format!("{e}; pcurve diagnostic: trace candidates {wanted}, traced {traced_count}"))
+     }
+ }
+ 
