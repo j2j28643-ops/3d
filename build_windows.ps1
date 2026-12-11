@@ -35,9 +35,15 @@ try {
  $read = Join-Path $repo 'shared\acis\read.rs'
  if ((Normalized-Hash $read) -ne $manifest.original_normalized_sha256) { throw 'original source mismatch' }
  if ((Normalized-Hash (Join-Path $repo 'Cargo.lock')) -ne $manifest.cargo_lock_sha256) { throw 'Cargo.lock mismatch' }
- & git -C $repo apply --check (Join-Path $kit 'ring_torus.patch')
+ $lf = [string][char]10
+ $crlf = [string][char]13+[char]10
+ $utf8 = New-Object Text.UTF8Encoding($false)
+ $patch = Join-Path $WorkRoot 'normalized.patch'
+ [IO.File]::WriteAllText($patch,[IO.File]::ReadAllText((Join-Path $kit 'ring_torus.patch')).Replace($crlf,$lf),$utf8)
+ [IO.File]::WriteAllText($read,[IO.File]::ReadAllText($read).Replace($crlf,$lf),$utf8)
+ & git -C $repo -c core.autocrlf=false apply --check $patch
  Check-Exit 'patch check'
- & git -C $repo apply (Join-Path $kit 'ring_torus.patch')
+ & git -C $repo -c core.autocrlf=false apply $patch
  Check-Exit 'patch apply'
  if ((Normalized-Hash $read) -ne $manifest.patched_normalized_sha256) { throw 'patched source mismatch' }
  $w = Download-PinnedZip 'https://github.com/bytecodealliance/wasm-tools/releases/download/v1.264.0/wasm-tools-1.264.0-x86_64-windows.zip' '6426C58F28D0B835967E68A82F3B0D34E73371B5095DF0C58D4B374731FC2D45' 'wasmtools'
@@ -47,6 +53,7 @@ try {
  if (-not $wasm -or -not $cli) { throw 'Required tools not found' }
  & rustup toolchain install $RustVersion --profile minimal --target wasm32-unknown-unknown
  Check-Exit 'rust toolchain'
+ $env:CARGO_HOME = Join-Path $WorkRoot 'cargo'
  $env:CARGO_BUILD_JOBS = '1'
  $env:CARGO_PROFILE_RELEASE_LTO = 'off'
  $env:CARGO_PROFILE_RELEASE_OPT_LEVEL = '1'
